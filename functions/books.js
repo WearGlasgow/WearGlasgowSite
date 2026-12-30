@@ -77,13 +77,14 @@ async function writeBook(db, body, uid) {
   return db.runTransaction(tx=>stageEntry(db,tx,body,uid,now));
 }
 
-async function stageEntry(db,tx,body,uid,now) {
+async function stageEntry(db,tx,body,uid,now,receipt) {
   const { id, date, amount, kind, bankKey, category } = body;
-  const ref = collection(db).doc(id);
   requireValue(bankKey === undefined ? matches(uuid, id) : matches(fingerprint, bankKey) && id === bankKey);
+  const ref = collection(db).doc(id);
   requireValue(validDate(date) && date >= "1900-01-01" && date <= londonDay.format(now), "Check the payment date.");
   requireValue(Number.isSafeInteger(amount) && amount > 0 && amount < 10000000000, "Check the amount.");
   const record = { id, kind, amount, date, createdAt: now, createdBy: uid };
+  if (receipt) record.receipt = receipt;
   if (bankKey) record.bankKey = bankKey;
   if (body.billId !== undefined) {
     requireValue(kind === "expense" && typeof body.billId === "string" && body.billId.length === 64);
@@ -165,4 +166,4 @@ async function linkBank(db,{bankKey,entryId,date,signed},uid) {
     return {linked:true};
   });
 }
-module.exports = { readBooks, writeBook, approveBank, linkBank };
+module.exports = { readBooks, writeBook, approveBank, linkBank, stageEntry };

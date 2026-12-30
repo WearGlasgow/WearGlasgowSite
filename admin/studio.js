@@ -337,7 +337,7 @@ function sectionData(name) {
       return;
     }
     if (key === "finance") {
-      const [module, data] = await Promise.all([import("./books.js?v=4"), request("books", {}, "studioInvoices")]);
+      const [module, data] = await Promise.all([import("./books.js?v=5"), request("books", {}, "studioInvoices")]);
       if (active !== session || route !== "finance") return;
       books ??= module.setupBooks({
         request, run, say,

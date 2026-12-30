@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="studio.css?v=5">
   <link rel="stylesheet" href="invoices.css?v=8">
   <link rel="stylesheet" href="overview.css?v=1">
-  <link rel="stylesheet" href="books.css?v=3">
+  <link rel="stylesheet" href="books.css?v=4">
   <link rel="modulepreload" href="overview.js?v=1">
   <link rel="stylesheet" href="confirmation.css?v=1">
   <link rel="stylesheet" href="jobs.css?v=2">
@@ -116,6 +116,10 @@
         <div class="title row">
           <div><h1>Finance</h1><p class="subline">Sole trader · Cash basis · No VAT</p></div>
           <div class="row tools">
+            <button class="button" id="receipt-add" hidden>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19H2V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.5" r="4"/></svg>
+              Scan receipt
+            </button>
             <button class="button" id="bank-import">Import statement</button>
             <button class="button primary" id="book-add">+ Add entry</button>
           </div>
@@ -240,9 +244,34 @@
         <dialog id="receipt-panel" aria-labelledby="receipt-title">
           <div class="row"><h2 id="receipt-title">Attach receipt</h2><button id="receipt-close" class="plain">Cancel</button></div>
           <div id="receipt-info"></div>
-          <label>PDF, JPEG or PNG up to 6 MB<input type="file" accept=".pdf,.jpg,.jpeg,.png" id="receipt-file"></label>
-          <p class="note">The original is saved privately with this expense. Check the file before attaching it. No new payment is created.</p>
-          <button id="receipt-save" class="button primary" disabled>Attach receipt</button>
+          <p class="note" id="receipt-guide"></p>
+          <form id="receipt-form" autocomplete="off">
+            <fieldset id="receipt-controls">
+              <div class="pair">
+                <button class="button" type="button" id="receipt-take">Take photo</button>
+                <button class="button" type="button" id="receipt-choose">Choose file</button>
+              </div>
+              <input type="file" accept="image/*" capture="environment" id="receipt-camera" hidden>
+              <input type="file" accept="image/*,application/pdf,.pdf" id="receipt-file" hidden>
+              <button id="receipt-preview" type="button" aria-expanded="false" hidden>
+                <img alt="Receipt preview"><span>Enlarge photo</span>
+              </button>
+              <p class="note" id="receipt-source"></p>
+              <p role="status" id="receipt-progress" class="note"></p>
+              <button class="plain" type="button" id="receipt-skip" hidden>Enter manually</button>
+              <fieldset id="receipt-fields" hidden disabled>
+                <label>Shop or description<input name="description" maxlength="160" required></label>
+                <div class="pair">
+                  <label>Date paid<input name="date" type="date" min="1900-01-01" required></label>
+                  <label>Business amount (£)<input name="amount" type="number" step="0.01" inputmode="decimal" min="0.01" max="99999999.99" required></label>
+                </div>
+                <div id="receipt-matches" hidden></div>
+                <label>Category<select name="category" required></select></label>
+                <p class="note" id="receipt-category-note"></p>
+              </fieldset>
+              <button id="receipt-save" class="button primary" disabled>Attach receipt</button>
+            </fieldset>
+          </form>
         </dialog>
         <section class="card" id="book-log">
           <div class="row"><h2>Cashbook</h2><button class="plain" id="book-export">Export CSV</button></div>
@@ -722,6 +751,6 @@
   <script src="../js/contact-config.js"></script>
   <script src="../js/studio-dates.js"></script>
   <script src="config.js"></script>
-  <script type="module" src="studio.js?v=15"></script>
+  <script type="module" src="studio.js?v=16"></script>
 </body>
 </html>

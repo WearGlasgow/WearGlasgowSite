@@ -45,6 +45,22 @@ async function store(data, bucket) {
 }
 async function billAction(db,body,uid,bucket=storage()) {
   const {action, id, version, date, amount} = body;
+  if (action==="recordReceipt") {
+    // Only a reviewed, manual cost. Never accept a storage path or bank link from the client.
+    const {stageEntry}=require("./books");
+    const {kind,category,description}=body;
+    requireValue(["expense","disallowed"].includes(kind) && !!body.file);
+    const entry={id,kind,category,description,date,amount};
+    const createdAt=Date.now();
+    const receipt={...await store(body.file,bucket),createdBy:uid,createdAt};
+    try {
+      return await db.runTransaction(tx=>stageEntry(db,tx,entry,uid,createdAt,receipt));
+    } catch (error) {
+      // Never delete a file after an ambiguous commit (such as a timeout).
+      if ([400,409].includes(error.status)) await bucket.file(receipt.name).delete().catch(()=>{});
+      throw error;
+    }
+  }
   if (action==="addReceipt" || action==="getReceipt") {
     requireValue(typeof id==="string" && /^(?:[a-f0-9]{64}|[a-f0-9-]{36})$/.test(id));
     const target=db.collection("websiteStudioPrivate").doc("cashbook").collection("entries").doc(id);

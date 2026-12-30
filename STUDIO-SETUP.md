@@ -267,3 +267,24 @@ The bank importer loads the local PDF.js 5.4.296 legacy browser build and
 worker on demand from admin/vendor. Both are from pdfjs-dist in the functions
 lockfile and distributed under the Apache 2.0 licence in pdfjs-LICENSE.txt.
 This reader extracts text positions locally, separately from supplier OCR.
+
+### Paid receipts
+
+Deploy the updated `studioBills` function before publishing the admin files.
+In **Finance → Scan receipt**, take a photo or choose a saved image or PDF.
+Selecting a file sends it to the private reader. The app keeps the original
+JPEG, PNG or PDF up to 6 MB. Larger photos and other browser-readable images
+up to 30 MB are converted to JPEG on the device. Enlarge the preview to check
+the text, and keep the paper or original file if needed.
+
+Check the shop, actual date paid, business portion in GBP and category.
+The reader suggests categories from printed words and previous payments at
+the same supplier. It leaves ambiguous categories for review. Check tax
+allowability separately. For unpaid bills or credits, use Supplier bills.
+
+Payments of the same amount within five days appear as possible matches.
+Use **Attach to this payment** for a purchase already recorded, or **Add receipt**
+in the cashbook for any other existing expense. Only create a new expense
+when the purchase is missing. Link a later statement import to the existing
+payment. The full tax-year ZIP includes files under `Receipts/` when
+**Include supplier documents and receipts** is selected.

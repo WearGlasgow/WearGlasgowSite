@@ -1,6 +1,7 @@
 import { setupReview } from "./statement-review.js?v=1";
 import { needsReceipt } from "./bank-review.js?v=1";
-import { bytes, setupBills, balance, payable, matchBill } from "./bills.js?v=3";
+import { setupReceipts } from "./receipts.js?v=1";
+import { setupBills, balance, payable, matchBill } from "./bills.js?v=3";
 import { confirmAction } from "./confirmation.js?v=1";
 import { taxYear, totals, parseStatement, identify, suggestion, asCSV } from "./book-data.js?v=3";
 
@@ -40,7 +41,7 @@ export function setupBooks({ request, run, say, composing, paid }) {
   const year = $("book-year"), month = $("book-month"), filter = $("book-kind"), search = $("book-search");
   const editor = $("book-editor"), form = $("entry-form"), f = form.elements;
   const upload = $("book-upload"), input = $("book-file");
-  let book, period, types, editing, report, receiptEntry, limit = 25, serial = 0;
+  let book, period, types, editing, report, limit = 25, serial = 0;
 
   const bills = setupBills({request,run,say,book:()=>book,update:updateBill,pay:b=>edit(null,b),
     money,day,node,line,button,options,saveFile});
@@ -67,7 +68,7 @@ export function setupBooks({ request, run, say, composing, paid }) {
   }
   function reset() {
     bills.reset();
-    closeReceipt();
+    receipts.reset();
     $("missing-count").textContent="";
     $("export-panel").close();
     $("export-period").textContent = "";
@@ -83,6 +84,7 @@ export function setupBooks({ request, run, say, composing, paid }) {
     book = data;
     book.bills ??= [];
     bills.render();
+    $("receipt-add").hidden = !book.bankReview;
     types = Object.entries(book.types).map(([key, value]) => [key, value.label]);
     const y = taxYear(book.today);
     const years = new Set([y, y-1, ...book.entries.map(row => taxYear(row.date)),
@@ -157,7 +159,7 @@ export function setupBooks({ request, run, say, composing, paid }) {
         const actions=node("div","");
         actions.className="cash-actions";
         if (r.receipt) actions.append(button("Receipt",()=>getReceipt(r)));
-        else if (book.bankReview && needsReceipt(r,book.bills)) actions.append(button("Add receipt",()=>attach(r)));
+        else if (book.bankReview && needsReceipt(r,book.bills)) actions.append(button("Add receipt",()=>receipts.open(r)));
         actions.append(button("Void",()=>voidEntry(r)));
         row.append(actions);
       }
@@ -171,34 +173,16 @@ export function setupBooks({ request, run, say, composing, paid }) {
     filter.value=filter.value==="missing"?"":"missing";
     filter.onchange();
   };
-  function closeReceipt() {
-    $("receipt-panel").close();
-    $("receipt-info").replaceChildren();
-    $("receipt-file").value="";
-    $("receipt-save").disabled=true;
-    receiptEntry=null;
-  }
-  function attach(r) {
-    receiptEntry=r;
-    $("receipt-info").replaceChildren(line(r.description,day(r.date),money(r.amount)));
-    $("receipt-panel").showModal();
-  }
-  $("receipt-file").onchange=()=>{ $("receipt-save").disabled=!$("receipt-file").files.length; };
-  $("receipt-close").onclick=closeReceipt;
-  $("receipt-panel").oncancel=closeReceipt;
-  $("receipt-save").onclick=()=>{
-    const file=$("receipt-file").files[0], row=receiptEntry;
-    if (!file || !row) return;
-    closeReceipt();
-    run(async()=>{
-      if (!file.size || file.size>6*1024*1024) throw Error("Choose a file up to 6 MB.");
-      const data=await bytes(file);
-      if(!book?.entries.includes(row)) return;
-      const result=await request("addReceipt",{id:row.id,file:data},"studioBills");
-      row.receipt=result.ext;
-      renderEntries();
-    },"Receipt saved.");
-  };
+  const receipts = setupReceipts({request,say,book:()=>book,line,day,money,node,options,
+    saved(entry) {
+      if (!entry) return renderEntries();
+      book.entries.push(entry);
+      search.value = month.value = "";
+      populate(book);
+      year.value = taxYear(entry.date);
+      months();
+    }
+  });
   async function receiptData(id) {
     const result=await request("getReceipt",{id},"studioBills");
     return Uint8Array.from(atob(result.data),c=>c.charCodeAt(0));

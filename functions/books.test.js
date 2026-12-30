@@ -199,3 +199,36 @@ test("non-deductible postings accept one authenticated receipt and expose no sto
   assert.equal((await billAction(db,{action:"getReceipt",id},"alice",bucket)).data,file);
   assert.equal((await call({action:"books"})).entries[0].receipt,"pdf");
 });
+
+test("UK receipt clues, dates and totals are suggestions without raw OCR text",()=>{
+  const {suggest}=require("./bill-text");
+  const info=suggest("Sample Stores\n12/03/25 13:40\nCotton fabric  8.20\nSubtotal 8.20\nTotal paid £8.20\nCard ending 1234");
+  assert.equal(info.issued,"2025-03-12");
+  assert.equal(info.total,820);
+  assert.deepEqual(info.categories,["Fabric & materials"]);
+  assert(!JSON.stringify(info).includes("1234"));
+  assert.deepEqual(suggest("Royal Mail\nPostage").categories,["Postage"]);
+  assert.equal(suggest("Thread\nScissors").categories.length,2);
+  assert.deepEqual(suggest("General store\nCredit card").categories,[]);
+  assert.equal(suggest("TOTAL 19.00\nEUR").total,0);
+});
+test("a reviewed receipt creates one private cash expense, with safe retries",async()=>{
+  const {db,call}=setup();
+  const files=new Map();
+  const bucket={file:key=>({save:async data=>files.set(key,data),download:async()=>[files.get(key)],delete:async()=>files.delete(key)})};
+  const submit=data=>billAction(db,data,"alice",bucket);
+  const file=Buffer.from("%PDF-1.4 sample receipt data").toString("base64");
+  const id=randomUUID();
+  const body={...purchase,id,action:"recordReceipt",file,bankKey:"ignore",receipt:{name:"untrusted"}};
+  for(const invalid of [{kind:"invoice"},{category:"Sales"},{amount:0},{file:"invalid"},{id:"other/path"}])
+    await assert.rejects(submit({...body,...invalid}),{status:400});
+  assert.equal(files.size,0);
+  const {entry}=await submit(body);
+  assert.equal(entry.receipt,"pdf");
+  assert.equal(entry.bankKey,undefined);
+  assert.equal(entry.debit,purchase.category);
+  await assert.rejects(submit(body),{status:409});
+  assert.equal(files.size,1);
+  assert.equal((await call({action:"books"})).entries.filter(e=>e.kind==="expense").length,1);
+  assert.equal((await submit({action:"getReceipt",id})).data,file);
+});

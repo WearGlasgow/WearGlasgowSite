@@ -121,7 +121,6 @@
 .batch-footer { background:white; position:sticky; bottom:-16px; padding:12px 0; border-top:1px solid var(--line); }
 #batch-total { margin:0 0 8px; font-weight:600; }
 .cash-actions { display:flex; gap:15px; font-size:13px; }
-#books #receipt-file { font-size:14px; }
 #book-upload summary { cursor:pointer; color:var(--accent); }
 @media(max-width:600px){
   .bank-tools { flex-wrap:wrap; }
@@ -135,3 +134,23 @@
 #bank-check summary::after, #book-upload summary::after { content:"+"; float:right; font-size:17px; line-height:1; }
 #bank-check[open] summary::after, #book-upload details[open] summary::after { content:"−"; }
 #bank-difference, #bank-extra { overflow-wrap:anywhere; }
+
+#receipt-panel fieldset { border:0; min-width:0; padding:0; margin:0; }
+#receipt-panel .pair { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#receipt-panel :is(label,.note) { margin:10px 0; }
+#receipt-panel .note:empty { display:none; }
+#receipt-panel .button { padding-inline:8px; }
+#receipt-panel [type=date] { padding-inline:6px; }
+#receipt-panel { overflow-wrap:anywhere; }
+#receipt-preview { width:100%; border-radius:12px; margin-top:12px; padding:10px; background:#f1f4ed; color:var(--accent); font-size:13px; }
+#receipt-preview img { object-fit:contain; display:block; margin:0 auto 6px; max-height:144px; max-width:100%; }
+#receipt-preview[aria-expanded=true] img { width:100%; max-height:none; }
+#receipt-matches { padding:12px; background:#f9f2df; border-radius:12px; font-size:14px; }
+#receipt-matches .book-line { font-size:14px; padding:10px 0 0; margin-top:8px; }
+#receipt-save { margin-top:10px; }
+@media (max-width:760px) {
+  #books .tools #receipt-add { flex-basis:100%; }
+}
+@media (max-width:370px) {
+  #receipt-panel #receipt-fields .pair { grid-template-columns:minmax(0,1fr); gap:0; }
+}
